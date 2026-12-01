@@ -1,7 +1,7 @@
 {
   "name": "foyer",
   "productName": "Foyer",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "One launcher for every game on your Mac: Steam, Epic, GOG, Battle.net, Ubisoft, EA, CrossOver bottles, PlayCover and Nintendo emulators.",
   "main": "src/main/main.js",
   "author": "Virat Reddy Kaukuntla",

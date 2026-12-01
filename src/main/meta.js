@@ -5,13 +5,15 @@ const { net } = require('electron');
 const { ls, parseBinVDF, norm, exists } = require('./util');
 
 const DAY = 864e5;
+const ENT = { amp: '&', quot: '"', apos: "'", lt: '<', gt: '>', nbsp: ' ', mdash: '—', ndash: '–', hellip: '…', rsquo: '’', lsquo: '‘', rdquo: '”', ldquo: '“', reg: '®', trade: '™', copy: '©' };
+const unent = (s) => String(s || '').replace(/&(#x?[0-9a-f]+|[a-z]+);/gi, (m, e) => (e[0] === '#' ? String.fromCodePoint(e[1].toLowerCase() === 'x' ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10)) : ENT[e.toLowerCase()] ?? m));
 const CDN = 'https://shared.akamai.steamstatic.com/store_item_assets/steam/apps';
 
 class Meta {
   constructor(file) {
     this.file = file;
-    this.c = { ids: {}, details: {}, news: {} };
-    try { Object.assign(this.c, JSON.parse(fs.readFileSync(file, 'utf8'))); } catch {}
+    this.c = { ids: {}, details: {}, news: {}, v: 2 };
+    try { const j = JSON.parse(fs.readFileSync(file, 'utf8')); if (j.v === 2) Object.assign(this.c, j); else this.c.ids = j.ids || {}; } catch {}
     this.active = 0; this.waiting = []; this.saveT = null;
   }
   save() { clearTimeout(this.saveT); this.saveT = setTimeout(() => { try { fs.writeFileSync(this.file, JSON.stringify(this.c)); } catch {} }, 800); }
@@ -56,7 +58,7 @@ class Meta {
       const j = await this.get(`https://store.steampowered.com/api/appdetails?appids=${appid}&l=english&cc=us`);
       const d = j?.[appid]?.data; if (!d) throw new Error('no data');
       const out = {
-        name: d.name, description: d.short_description, about: (d.about_the_game || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 1200),
+        name: d.name, description: unent(d.short_description), about: unent(unent((d.about_the_game || '').replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').trim()).slice(0, 1200),
         developers: d.developers || [], publishers: d.publishers || [], genres: (d.genres || []).map((g) => g.description),
         release: d.release_date?.date || null, metacritic: d.metacritic?.score || null, website: d.website || null,
         header: d.header_image, background: d.background_raw || d.background,
@@ -79,7 +81,7 @@ class Meta {
         const img = (/\{STEAM_CLAN_IMAGE\}\/([^\s\[\]"]+\.(?:png|jpe?g|gif|webp))/i.exec(raw) || [])[1];
         const ext = (/(https?:\/\/[^\s\[\]"]+\.(?:png|jpe?g|webp))/i.exec(raw) || [])[1];
         const text = raw.replace(/\{STEAM_CLAN_IMAGE\}[^\s\[\]]*/g, '').replace(/\[\/?[a-z0-9*]+(=[^\]]*)?\]/gi, ' ').replace(/<[^>]+>/g, ' ').replace(/https?:\/\/\S+/g, '').replace(/\s+/g, ' ').trim();
-        return { title: n.title, url: n.url, date: n.date * 1000, label: n.feedlabel, author: n.author, text: text.slice(0, 600), image: img ? `https://clan.akamai.steamstatic.com/images/${img}` : ext || null };
+        return { title: unent(n.title), url: n.url, date: n.date * 1000, label: n.feedlabel, author: n.author, text: unent(text).slice(0, 600), image: img ? `https://clan.akamai.steamstatic.com/images/${img}` : ext || null };
       });
       this.c.news[appid] = { t: Date.now(), d: out }; this.save();
       return out;

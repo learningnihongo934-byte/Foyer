@@ -1,6 +1,6 @@
 # Foyer
 
-One console-style launcher for every game on your Mac. It's laid out like a games console's home screen: the focused game's trailer plays behind it, with rows of your games below. You can drive all of it with a controller.
+One launcher for every game on your Mac, laid out like Playnite. **Desktop mode** has a sidebar, a Details / Grid / List library, filters and a big details panel. **Fullscreen mode** is a couch view with full-bleed art and a cover carousel, driven by a controller. Trailers play when you hover a game.
 
 ## What it finds
 
@@ -19,16 +19,18 @@ Only installed games are shown. Foyer reads local files, so there's nothing to s
 
 ## Features
 
-- Home screen in console style: hero trailers (from each game's Steam store page), Jump back in, Favorites, a row per store, Launchers, and News from your games
-- Game pages with trailers, screenshots (lightbox), store description, patch notes and news, achievements, playtime and details
+- Desktop mode: Details, Grid and List views, grouping by store or last played, sorting, a filter panel (stores, Nintendo systems, collections, favorites), and search
+- Details panel: hover the artwork (or a cover in Grid) and the trailer plays; also screenshots in a lightbox, store description, patch notes and news, achievements, playtime and details
+- Games installed several ways (for example Heroic and two CrossOver bottles) show once, with a Play with… menu
+- Fullscreen mode (F11, or View on a controller): category tabs, a cover carousel, background art and trailers
 - Launch through the store app (keeps cloud saves and DRM) or start the game directly. Set the default, or override it per game.
 - Playtime tracking for every game: Foyer watches the game's process. Foyer minimises while you play and comes back when the game closes.
 - Favorites, collections, hide, custom cover art, search, sort and filters
 - Full controller support:
   - **A** select, **B** back, **X** details, **Y** favorite, **Menu** options
-  - **LB/RB** switch tabs, **LT/RT** page up and down
-  - **View** search, **Guide** (or **View + Menu**) brings Foyer back
-- Keyboard: arrow keys, Enter, Esc, `/` search, `F` favorite, `I` details, `M` options, `[` `]` switch tabs
+  - **LB/RB** switch view or category, **View** switches between Desktop and Fullscreen
+  - **Guide** (or **View + Menu**) brings Foyer back
+- Keyboard: arrow keys, Enter plays, Esc, `/` search, `F` favorite, `M` options, `[` `]` switch views, F11 for Fullscreen mode
 
 Art and trailers come from Steam's public store pages, Heroic's cached store art, app icons, and libretro-thumbnails for ROMs.
 

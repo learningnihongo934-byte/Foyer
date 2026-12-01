@@ -39,10 +39,15 @@ async function appIcon(appPath, info, iconDir) {
 }
 
 // iOS bundles (PlayCover): icon pngs sit at the bundle root.
-function iosIcon(appPath) {
+async function iosIcon(appPath, iconDir) {
   const pngs = ls(appPath).filter((f) => /^AppIcon.*\.png$/i.test(f)).map((f) => { let s = 0; try { s = fs.statSync(path.join(appPath, f)).size; } catch {} return { f, s }; });
   pngs.sort((a, b) => b.s - a.s);
-  return pngs[0] ? path.join(appPath, pngs[0].f) : null;
+  if (!pngs[0]) return null;
+  // iOS ships Apple-optimised (CgBI) PNGs that browsers can't decode; sips rewrites them as normal PNGs.
+  const src = path.join(appPath, pngs[0].f);
+  const out = path.join(iconDir, crypto.createHash('md5').update(src).digest('hex') + '.png');
+  if (!exists(out)) await run('sips', ['-s', 'format', 'png', '-Z', '512', src, '--out', out], { timeout: 10000 });
+  return exists(out) ? out : null;
 }
 
 function steamShortcut(appPath) {
@@ -65,6 +70,7 @@ async function scanMac({ iconDir, extraFolders = [] }) {
     const { p, f, extra } = apps[i]; const info = infos[i] || {};
     if (LAUNCHER_APPS[f]) { launchers.push({ id: `launcher:mac:${f}`, title: LAUNCHER_APPS[f], launch: { type: 'app', path: p }, icon: await appIcon(p, info, iconDir) }); continue; }
     if (NOT_GAMES.test(f) || steamShortcut(p)) continue;
+    if (/^tech\.rennko\.foyer$/.test(String(info.CFBundleIdentifier || ''))) continue;
     const cat = String(info.LSApplicationCategoryType || '');
     const bid = String(info.CFBundleIdentifier || '');
     const name = cleanTitle(info.CFBundleDisplayName || info.CFBundleName || f.replace(/\.app$/, ''));
@@ -121,7 +127,7 @@ async function scanMac({ iconDir, extraFolders = [] }) {
     const name = cleanTitle(iosInfo.CFBundleDisplayName || iosInfo.CFBundleName || f.replace(/\.app$/, ''));
     games.push({
       id: `playcover:${f}`, title: name, source: 'playcover', sourceLabel: 'PlayCover', via: 'iOS', installDir: p, lastPlayed: 0, playtime: 0,
-      art: { icon: iosIcon(p) }, needles: [p], launch: { store: { type: 'app', path: p }, direct: { type: 'app', path: p } },
+      art: { icon: await iosIcon(p, iconDir) }, needles: [p], launch: { store: { type: 'app', path: p }, direct: { type: 'app', path: p } },
     });
   }
 

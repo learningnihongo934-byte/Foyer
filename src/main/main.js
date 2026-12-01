@@ -57,6 +57,7 @@ async function scanAll() {
   const byId = new Map(); for (const g of games) if (!byId.has(g.id)) byId.set(g.id, g);
   const steamDirs = new Set(steam.map((g) => g.installDir));
   games = [...byId.values()].filter((g) => !(g.source === 'mac' && [...steamDirs].some((d) => g.installDir.startsWith(d + '/'))));
+  games = mergeInstalls(games);
   for (const g of games) {
     if (!g.steamAppId && state.steamIds[g.id]) g.steamAppId = state.steamIds[g.id];
     if (state.covers[g.id]) g.art.custom = state.covers[g.id];
@@ -67,6 +68,27 @@ async function scanAll() {
   for (const l of library.launchers) if (l.icon) allowed.add(l.icon);
   resolveSteamIds();
   return payload();
+}
+
+// One game installed several ways (Heroic + two CrossOver bottles) becomes one entry with several installs.
+const RANK = (g) => (!g.via ? 0 : g.via === 'Heroic' ? 1 : 2);
+function mergeInstalls(games) {
+  const key = (g) => g.source === 'rom' || g.source === 'custom' ? g.id : `${g.source}|${require('./util').norm(g.title)}`;
+  const groups = new Map();
+  for (const g of games) { const k = key(g); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(g); }
+  const out = [];
+  for (const list of groups.values()) {
+    list.sort((a, b) => RANK(a) - RANK(b));
+    const main = list[0];
+    main.installs = list.map((g) => ({ id: g.id, via: g.via || g.sourceLabel, launch: g.launch, needles: g.needles, installDir: g.installDir }));
+    for (const g of list.slice(1)) {
+      main.playtime = Math.max(main.playtime || 0, g.playtime || 0); main.lastPlayed = Math.max(main.lastPlayed || 0, g.lastPlayed || 0);
+      for (const k of ['cover', 'hero', 'header', 'logo']) if (!main.art[k] && g.art?.[k]) main.art[k] = g.art[k];
+      main.description ||= g.description; main.steamAppId ||= g.steamAppId;
+    }
+    out.push(main);
+  }
+  return out;
 }
 
 function payload() {
@@ -98,6 +120,16 @@ function createWindow() {
   });
   win.loadURL('foyer://app/index.html');
   win.once('ready-to-show', () => win.show());
+  if (process.env.FOYER_SHOT) win.webContents.once('did-finish-load', () => setTimeout(async () => {
+    // FOYER_SHOT=out.png [FOYER_SHOT_JS='["js1","js2"]'] -> out.png, out-1.png, out-2.png ... (dev only)
+    const shot = async (n) => fs.writeFileSync(n ? process.env.FOYER_SHOT.replace('.png', `-${n}.png`) : process.env.FOYER_SHOT, (await win.webContents.capturePage()).toPNG());
+    await shot(0);
+    let steps = []; try { steps = JSON.parse(process.env.FOYER_SHOT_JS || '[]'); } catch {}
+    for (const [i, js] of steps.entries()) {
+      if (js && js.hover) { const r = await win.webContents.executeJavaScript(`(() => { const r = document.querySelector(${JSON.stringify(js.hover)}).getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()`).catch(() => [0, 0]); win.webContents.sendInputEvent({ type: 'mouseMove', x: Math.round(r[0]), y: Math.round(r[1]) }); }
+      else await win.webContents.executeJavaScript(js).catch((e) => console.error(e)); await new Promise((r) => setTimeout(r, Number(process.env.FOYER_SHOT_STEP) || 3500)); await shot(i + 1); }
+    app.quit();
+  }, Number(process.env.FOYER_SHOT_WAIT) || 6000));
   win.webContents.setWindowOpenHandler(({ url }) => { if (/^https?:/.test(url)) shell.openExternal(url); return { action: 'deny' }; });
   win.webContents.on('will-navigate', (e, url) => { if (!url.startsWith('foyer://')) { e.preventDefault(); if (/^https?:/.test(url)) shell.openExternal(url); } });
   win.on('closed', () => { win = null; });
@@ -124,15 +156,16 @@ const gameById = (id) => library.games.find((g) => g.id === id);
 ipcMain.handle('library:get', () => (library.games.length ? payload() : scanAll()));
 ipcMain.handle('library:rescan', () => scanAll());
 
-ipcMain.handle('game:launch', async (_e, id, mode) => {
+ipcMain.handle('game:launch', async (_e, id, mode, install) => {
   const g = gameById(id); if (!g) return 'Game not found.';
   mode = mode || state.launchMode[id] || state.settings.defaultLaunch;
-  let spec = g.launch[mode] || g.launch.store || g.launch.direct;
+  const inst = (g.installs || [])[install || 0] || g;
+  let spec = inst.launch[mode] || inst.launch.store || inst.launch.direct;
   const err = await launch(spec, { settings: state.settings, openEmu: () => openEmu(g) });
   if (err) return err;
   const p = state.play[id] || { minutes: 0, lastPlayed: 0, launches: 0 };
   p.lastPlayed = Date.now(); p.launches++; state.play[id] = p; saveState();
-  if (spec.type !== 'builtin') tracker.start(id, g.needles);
+  if (spec.type !== 'builtin') tracker.start(id, inst.needles || g.needles);
   send('state', state);
   return null;
 });
@@ -247,6 +280,7 @@ app.whenReady().then(async () => {
       { label: 'Rescan', accelerator: 'CmdOrCtrl+R', click: () => scanAll().then((p) => send('library', p)) },
       { label: 'Add a game…', accelerator: 'CmdOrCtrl+N', click: () => send('menu', 'add') },
       { label: 'Search', accelerator: 'CmdOrCtrl+F', click: () => send('menu', 'search') },
+      { label: 'Fullscreen mode', accelerator: 'F11', click: () => send('menu', 'fullscreen') },
     ] },
     { role: 'editMenu' },
     { label: 'View', submenu: [{ role: 'togglefullscreen' }, { role: 'toggleDevTools' }, { role: 'resetZoom' }, { role: 'zoomIn' }, { role: 'zoomOut' }] },
