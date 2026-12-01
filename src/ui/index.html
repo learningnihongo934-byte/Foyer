@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Foyer</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="app.css">
+<script src="vendor/hls.min.js"></script>
+</head>
+<body>
+<div id="app">
+  <header id="top">
+    <div class="brand">Foyer</div>
+    <nav id="tabs">
+      <button class="tab" data-nav data-tab="home">Home</button>
+      <button class="tab" data-nav data-tab="library">Library</button>
+      <button class="tab" data-nav data-tab="emulators">Nintendo</button>
+      <button class="tab" data-nav data-tab="settings">Settings</button>
+    </nav>
+    <div class="top-right">
+      <div id="playing" hidden></div>
+      <label class="search"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"/><path d="M13 13l4.5 4.5"/></svg><input id="q" data-nav placeholder="Search games" spellcheck="false" autocomplete="off"></label>
+      <div id="clock"></div>
+    </div>
+  </header>
+  <main id="view"></main>
+  <section id="page" hidden></section>
+  <div id="lightbox" hidden></div>
+  <div id="menu" hidden></div>
+  <div id="modal" hidden></div>
+  <div id="toast" hidden></div>
+  <footer id="hints" hidden></footer>
+</div>
+<script src="app.js"></script>
+</body>
+</html>

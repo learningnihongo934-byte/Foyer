@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Foyer</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; font: 14px -apple-system, sans-serif; color: #eee; }
+  #game { width: 100%; height: 100%; }
+  #err { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; padding: 40px; }
+</style>
+</head>
+<body>
+<div id="game"></div>
+<script>
+  // Built-in Nintendo player: EmulatorJS (libretro cores compiled to WebAssembly), loaded from its CDN and cached.
+  const q = new URLSearchParams(location.search);
+  document.title = q.get('title') || 'Foyer';
+  window.EJS_player = '#game';
+  window.EJS_core = q.get('core');
+  window.EJS_gameUrl = q.get('rom');
+  window.EJS_gameName = q.get('title');
+  window.EJS_gameID = q.get('id');
+  window.EJS_pathtodata = 'https://cdn.emulatorjs.org/stable/data/';
+  window.EJS_startOnLoaded = true;
+  window.EJS_color = '#f0b43c';
+  window.EJS_backgroundColor = '#000000';
+  window.EJS_language = 'en-US';
+  const s = document.createElement('script');
+  s.src = 'https://cdn.emulatorjs.org/stable/data/loader.js';
+  s.onerror = () => { document.body.innerHTML = '<div id="err">The built-in emulator needs an internet connection the first time it loads a system.<br>Check your connection and open the game again.</div>'; };
+  document.body.append(s);
+</script>
+</body>
+</html>

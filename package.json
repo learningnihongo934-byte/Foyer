@@ -1,0 +1,19 @@
+{
+  "name": "foyer",
+  "productName": "Foyer",
+  "version": "1.0.0",
+  "description": "One launcher for every game on your Mac: Steam, Epic, GOG, Battle.net, Ubisoft, EA, CrossOver bottles, PlayCover and Nintendo emulators.",
+  "main": "src/main/main.js",
+  "author": "Virat Reddy Kaukuntla",
+  "license": "MIT",
+  "scripts": { "start": "electron ." },
+  "build": {
+    "appId": "tech.rennko.foyer",
+    "productName": "Foyer",
+    "directories": { "output": "dist.noindex" },
+    "files": ["src/**/*", "package.json", "node_modules/hls.js/dist/hls.min.js"],
+    "mac": { "icon": "build/icon.icns", "category": "public.app-category.games", "target": "dir" }
+  },
+  "dependencies": { "hls.js": "^1.6.0" },
+  "devDependencies": { "electron": "^45.5.0", "electron-builder": "^26.18.0" }
+}
