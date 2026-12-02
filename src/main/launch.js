@@ -22,7 +22,7 @@ function findApp(names, custom) {
 
 const emulators = (settings = {}) => ({
   dolphin: findApp(['Dolphin.app', 'DolphinQt.app'], settings.dolphinPath),
-  ryujinx: findApp(['Ryujinx.app', 'Ryubing.app'], settings.ryujinxPath),
+  ryujinx: findApp(['Hinge.app', 'Ryujinx.app', 'Ryubing.app'], settings.ryujinxPath),
   crossover: exists(CX_WINE) ? '/Applications/CrossOver.app' : null,
 });
 
@@ -57,8 +57,9 @@ async function launch(spec, { settings, openEmu }) {
     }
     case 'ryujinx': {
       const app = emulators(settings).ryujinx;
-      if (!app) return 'Ryujinx isn\'t installed. Get the Ryubing build from ryujinx.app, then try again.';
-      detached(path.join(app, 'Contents', 'MacOS', 'Ryujinx'), [spec.rom]);
+      if (!app) return 'No Switch emulator found. Install Hinge (or Ryujinx), then try again.';
+      // Hinge is our Ryubing fork; its executable keeps the upstream name.
+      detached(path.join(app, 'Contents', 'MacOS', 'Ryujinx'), ['--fullscreen', spec.rom]);
       return null;
     }
     case 'url':

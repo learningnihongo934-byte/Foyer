@@ -80,7 +80,7 @@ function launcherName(g, mode) {
   if (!spec) return '';
   if (spec.type === 'builtin') return 'Foyer';
   if (spec.type === 'dolphin') return 'Dolphin';
-  if (spec.type === 'ryujinx') return 'Ryujinx';
+  if (spec.type === 'ryujinx') return L.emulators?.switchName || 'Hinge';
   if (mode === 'direct') return 'Direct';
   if (inst.via === 'Heroic') return 'Heroic';
   return ({ steam: 'Steam', epic: 'Epic', gog: 'GOG Galaxy', battlenet: 'Battle.net', ubisoft: 'Ubisoft Connect', ea: 'EA app', hoyoplay: 'HoYoPlay' })[g.source] || '';
@@ -432,16 +432,16 @@ function viewNintendo() {
     const e = L.systems[sys].emu;
     if (e === 'builtin') return h('div', { class: 'st ok' }, 'Plays inside Foyer');
     if (e === 'dolphin') return em.dolphin ? h('div', { class: 'st ok' }, 'Dolphin ready') : h('div', { class: 'st no' }, 'Needs Dolphin');
-    return em.ryujinx ? h('div', { class: 'st ok' }, 'Ryujinx ready') : h('div', { class: 'st no' }, 'Needs Ryujinx');
+    return em.ryujinx ? h('div', { class: 'st ok' }, `${em.switchName} ready`) : h('div', { class: 'st no' }, 'Needs Hinge');
   };
   return h('div', { class: 'pagepad' },
     h('h1', {}, 'Nintendo'),
-    h('p', { class: 'lead' }, `NES, SNES, Game Boy, GBA, N64 and DS play inside Foyer. GameCube and Wii open in Dolphin, Switch in Ryujinx. Put ROMs you own into the matching folder in ${L.romRoot.replace(/^\/Users\/[^/]+/, '~')}. Ryujinx also needs your own prod.keys and firmware.`),
+    h('p', { class: 'lead' }, `NES, SNES, Game Boy, GBA, N64 and DS play inside Foyer. GameCube and Wii open in Dolphin, Switch in Hinge (our Switch emulator). Put ROMs you own into the matching folder in ${L.romRoot.replace(/^\/Users\/[^/]+/, '~')}. Switch games also need your own prod.keys and firmware, dumped from your Switch.`),
     h('div', { class: 'btnrow' },
       h('button', { class: 'playbtn', 'data-nav': true, onclick: () => foyer.openPath(L.romRoot) }, 'Open ROM folder'),
       h('button', { class: 'ab', 'data-nav': true, onclick: rescan }, 'Scan again'),
       em.dolphin ? null : h('button', { class: 'ab', 'data-nav': true, onclick: () => foyer.openUrl('https://dolphin-emu.org/download/') }, 'Get Dolphin'),
-      em.ryujinx ? null : h('button', { class: 'ab', 'data-nav': true, onclick: () => foyer.openUrl('https://ryujinx.app/') }, 'Get Ryujinx')),
+      em.ryujinx ? null : h('button', { class: 'ab', 'data-nav': true, onclick: () => foyer.openUrl('https://github.com/learningnihongo934-byte/Hinge/releases/latest') }, 'Get Hinge')),
     h('div', { class: 'systems' }, Object.entries(L.systems).map(([k, s]) => h('button', { class: 'sys', 'data-nav': true, onclick: () => { UI.filter = `sys:${k}`; query = ''; saveUI(); setSection('library'); } },
       h('b', {}, s.name), h('div', { class: 'n' }, roms.filter((g) => g.system === k).length), h('span', {}, s.ext.map((x) => '.' + x).join('  ')), status(k)))));
 }
@@ -471,7 +471,7 @@ function viewSettings() {
       folders('appFolders', 'Extra game folders', 'Every .app in these folders counts as a game.'),
       folders('romFolders', 'ROM folders', 'Searched three levels deep. Folder names like “SNES” or “Wii” set the system.')),
     h('div', { class: 'group' }, h('h4', {}, 'Emulators'),
-      appPath('dolphinPath', 'Dolphin (GameCube, Wii)', L.emulators?.dolphin), appPath('ryujinxPath', 'Ryujinx (Switch)', L.emulators?.ryujinx)),
+      appPath('dolphinPath', 'Dolphin (GameCube, Wii)', L.emulators?.dolphin), appPath('ryujinxPath', 'Switch emulator (Hinge or Ryujinx)', L.emulators?.ryujinx)),
     h('div', { class: 'group' }, h('h4', {}, 'Library'),
       h('div', { class: 'set' }, h('div', { class: 't' }, h('b', {}, 'Scan again'), h('span', {}, 'Foyer also scans each time it opens. Shortcut: Command-R.')), h('button', { class: 'ab', 'data-nav': true, onclick: rescan }, 'Scan')),
       h('div', { class: 'set' }, h('div', { class: 't' }, h('b', {}, 'Add a game by hand'), h('span', {}, 'Any .app, script or file Foyer didn’t find.')), h('button', { class: 'ab', 'data-nav': true, onclick: addGame }, 'Add…')),

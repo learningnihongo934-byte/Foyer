@@ -93,7 +93,7 @@ function mergeInstalls(games) {
 
 function payload() {
   const em = emulators(state.settings);
-  return { ...library, state, running: tracker ? tracker.running() : [], emulators: { dolphin: !!em.dolphin, ryujinx: !!em.ryujinx, crossover: !!em.crossover }, systems: SYSTEMS, romRoot: DEFAULT_ROOT };
+  return { ...library, state, running: tracker ? tracker.running() : [], emulators: { dolphin: !!em.dolphin, ryujinx: !!em.ryujinx, switchName: em.ryujinx ? path.basename(em.ryujinx, '.app') : 'Hinge', crossover: !!em.crossover }, systems: SYSTEMS, romRoot: DEFAULT_ROOT };
 }
 
 // Find Steam store ids for games from other stores, so they get trailers and art too.
